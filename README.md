@@ -100,6 +100,16 @@ npm install
 npm run dev
 ```
 
+Mobile app:
+
+```powershell
+cd mobile
+npm install
+npm run start
+```
+
+See [mobile/README.md](mobile/README.md) for API connection setup.
+
 Production builds:
 
 ```powershell
