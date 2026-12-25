@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'personal-vault-shell-v3';
+const SHELL_CACHE = 'personal-vault-shell-v4';
 const RUNTIME_CACHE = 'personal-vault-runtime-v2';
 const APP_SHELL = [
   '/',
@@ -23,7 +23,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => ![SHELL_CACHE, RUNTIME_CACHE].includes(key)).map((key) => caches.delete(key))
+      keys.filter((key) => key.startsWith('personal-vault-') && ![SHELL_CACHE, RUNTIME_CACHE].includes(key)).map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  if (url.pathname.startsWith('/api/') || url.pathname.includes('/documents/') || event.request.headers.has('Authorization')) {
+  if (url.pathname.startsWith('/api/') || event.request.headers.has('Authorization')) {
     return;
   }
 
@@ -54,14 +54,19 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const clone = response.clone();
-          caches.open(SHELL_CACHE).then((cache) => cache.put('/', clone));
+          if (response.ok) {
+            const clone = response.clone();
+            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/', clone)));
+          }
           return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/') || caches.match('/offline.html')))
+        .catch(async () => (await caches.match('/')) || (await caches.match('/offline.html')) || Response.error())
     );
     return;
   }
+
+  // Never cache document responses; navigations above use only the app shell.
+  if (url.pathname.startsWith('/documents/')) return;
 
   if (isStaticAsset(url)) {
     event.respondWith(
@@ -71,7 +76,7 @@ self.addEventListener('fetch', (event) => {
         }
 
         const clone = response.clone();
-        caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, clone));
+        event.waitUntil(caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, clone)));
         return response;
       }).catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
     );

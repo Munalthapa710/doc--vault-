@@ -79,7 +79,8 @@ export function Layout() {
       <div className={clsx('app-main transition-all', sidebarCollapsed ? 'pl-[76px]' : 'pl-[244px]')}>
         <header className="topbar sticky top-0 z-30 flex h-16 items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <button className="icon-button mobile-drawer-trigger" type="button" onClick={openMobileMenu} title="Open menu" aria-label="Open menu"><Menu size={18} /></button>
+            <button className="icon-button mobile-drawer-trigger" type="button" onClick={openMobileMenu} title="Open menu" aria-label="Open menu" aria-expanded={mobileMenuOpen}><Menu size={20} /></button>
+            <div className="mobile-topbar-brand"><img src="/vaultlogo.png" alt="" /><span><strong>Personal Vault</strong><small>Your documents, together</small></span></div>
           </div>
           <div className="flex items-center gap-2">
             <button className="hidden rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-600 shadow-sm sm:block">{user?.fullName || 'Vault user'}</button>
