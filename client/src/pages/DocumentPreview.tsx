@@ -1,3 +1,4 @@
+import { downloadDocument } from '../downloadDocument';
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { PreviewSkeleton } from '../components/LoadingSkeleton';
 
 export function DocumentPreview() {
   const { id = '' } = useParams();
-  const { data: doc, isLoading } = useQuery({ queryKey: ['document', id], queryFn: () => documentApi.get(id), enabled: !!id });
+  const { data: doc, isLoading, refetch } = useQuery({ queryKey: ['document', id], queryFn: () => documentApi.get(id), enabled: !!id });
   const { data: previewBlob, isLoading: isPreviewLoading, isError: isPreviewError } = useQuery({
     queryKey: ['document-preview', id],
     queryFn: async () => (await api.get(`/documents/${id}/preview`, { responseType: 'blob' })).data as Blob,
@@ -17,17 +18,14 @@ export function DocumentPreview() {
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
-  const download = async () => {
-    if (!doc) return;
-    const response = await api.get(`/documents/${doc.id}/download`, { responseType: 'blob' });
-    const url = URL.createObjectURL(response.data);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${doc.displayName}.${doc.fileExtension}`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-  if (isLoading || !doc) return <PreviewSkeleton />;
+  if (isLoading) return <PreviewSkeleton />;
+  if (!doc) return (
+    <section className="page-panel grid justify-items-center gap-4">
+      <h1 className="panel-title">Unable to load document</h1>
+      <button className="btn-primary" onClick={() => void refetch()}>Try again</button>
+      <Link className="btn-secondary" to="/documents">Back to vault</Link>
+    </section>
+  );
   const isImage = doc.mimeType.startsWith('image/');
   const isPdf = doc.fileExtension === 'pdf';
   const canRenderPreview = (isImage || isPdf) && previewUrl;
@@ -39,7 +37,7 @@ export function DocumentPreview() {
           <h1>{doc.displayName}</h1>
           <p>{doc.originalFileName}</p>
         </div>
-        <div className="document-preview-actions flex gap-2"><button className="btn-secondary" onClick={download}><Download size={17} />Download</button><Link className="btn-secondary" to="/documents">Back</Link></div>
+        <div className="document-preview-actions flex gap-2"><button className="btn-secondary" onClick={() => downloadDocument(doc)}><Download size={17} />Download</button><Link className="btn-secondary" to="/documents">Back</Link></div>
       </section>
       <section className="page-panel document-preview-panel min-h-[520px] min-w-0 overflow-hidden">
         {isPreviewLoading && <div className="skeleton-grid" />}

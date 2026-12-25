@@ -1,3 +1,4 @@
+import { downloadDocument } from '../downloadDocument';
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ColumnDef } from '@tanstack/react-table';
@@ -116,15 +117,6 @@ export function DocumentVault() {
     queryClient.invalidateQueries({ queryKey: ['documents'] });
   };
 
-  const download = async (doc: DocumentItem) => {
-    const response = await api.get(`/documents/${doc.id}/download`, { responseType: 'blob' });
-    const url = URL.createObjectURL(response.data);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${doc.displayName}.${doc.fileExtension}`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
 
   const rename = async (event: FormEvent) => {
     event.preventDefault();
@@ -191,7 +183,7 @@ export function DocumentVault() {
       {!doc.isDeleted && <Link className="icon-button" to={`/documents/${doc.id}`} title="Preview"><Eye size={17} /></Link>}
       {!doc.isDeleted && <button className="icon-button" onClick={() => setEditTarget(doc)} title="Rename"><Pencil size={17} /></button>}
       {!doc.isDeleted && <button className="icon-button" onClick={() => mutate(() => documentApi.favorite(doc.id), 'Favorite updated')} title="Favorite"><Heart size={17} fill={doc.isFavorite ? 'currentColor' : 'none'} /></button>}
-      {!doc.isDeleted && <button className="icon-button" onClick={() => download(doc)} title="Download"><Download size={17} /></button>}
+      {!doc.isDeleted && <button className="icon-button" onClick={() => downloadDocument(doc)} title="Download"><Download size={17} /></button>}
       {doc.isDeleted ? (
         <>
           <button className="icon-button" onClick={() => mutate(() => documentApi.restore(doc.id), 'Document restored')} title="Restore"><RotateCcw size={17} /></button>

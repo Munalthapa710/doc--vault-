@@ -1,5 +1,6 @@
 import { DragEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { UploadCloud, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { documentApi } from '../api';
@@ -12,6 +13,7 @@ export function DocumentUpload() {
   const [loading, setLoading] = useState(false);
   const [uploadedCount, setUploadedCount] = useState(0);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const pick = (fileList: FileList | null) => {
     const selectedFiles = Array.from(fileList || []);
@@ -29,8 +31,8 @@ export function DocumentUpload() {
     if (files.length === 0) return;
     setLoading(true);
     setUploadedCount(0);
+    const uploadedDocs = [];
     try {
-      const uploadedDocs = [];
       for (const selectedFile of files) {
         uploadedDocs.push(await documentApi.upload(selectedFile));
         setUploadedCount(uploadedDocs.length);
@@ -38,8 +40,13 @@ export function DocumentUpload() {
       toast.success(files.length === 1 ? 'Document uploaded' : `${files.length} files uploaded`);
       navigate(files.length === 1 ? `/documents/${uploadedDocs[0].id}` : '/documents');
     } catch (error: any) {
+      setFiles(files.slice(uploadedDocs.length));
       toast.error(error.response?.data?.message || 'Upload failed');
     } finally {
+      if (uploadedDocs.length) {
+        void queryClient.invalidateQueries({ queryKey: ['documents'] });
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      }
       setLoading(false);
     }
   };

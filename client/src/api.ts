@@ -30,6 +30,9 @@ export const api = axios.create({ baseURL: resolveApiBaseUrl(), withCredentials:
 
 export const getApiErrorMessage = (error: unknown, fallback = 'Request failed') => {
   if (axios.isAxiosError(error)) {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return 'The vault took too long to respond. Please try again.';
+    }
     const data = error.response?.data as { message?: string; errors?: unknown } | undefined;
     if (data?.message) return data.message;
     if (Array.isArray(data?.errors) && data.errors.length > 0) return data.errors.join('\n');
@@ -41,6 +44,7 @@ export const getApiErrorMessage = (error: unknown, fallback = 'Request failed') 
 };
 
 api.interceptors.request.use((config) => {
+  if (config.url?.startsWith('/auth/') && !config.timeout) config.timeout = 90_000;
   const token = localStorage.getItem(storageKeys.accessToken);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
