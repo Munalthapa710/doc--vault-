@@ -10,7 +10,6 @@ export default defineConfig({
           charts: ['recharts'],
           table: ['@tanstack/react-table'],
           query: ['@tanstack/react-query'],
-          forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
           vendor: ['react', 'react-dom', 'react-router-dom', 'zustand', 'axios', 'lucide-react', 'clsx', 'react-hot-toast']
         }
       }
