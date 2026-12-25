@@ -13,6 +13,10 @@ Environment.SetEnvironmentVariable("ASPNETCORE_hostBuilder__reloadConfigOnChange
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
+if (int.TryParse(configuration["PORT"], out var port) && port is > 0 and <= 65535)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
 
 builder.Services.Configure<MongoDbSettings>(configuration.GetSection("MongoDb"));
 builder.Services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
@@ -31,6 +35,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<ApplicationDbContext>();
+builder.Services.AddSingleton<DatabaseStartup>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DatabaseStartup>());
 builder.Services.AddPersonalVaultApiServices();
 
 var configuredOrigins = configuration.GetSection("Security:AllowedCorsOrigins").Get<string[]>() ?? [];
@@ -105,9 +111,19 @@ app.UseCors("ConfiguredCors");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
-using (var scope = app.Services.CreateScope())
+var startup = app.Services.GetRequiredService<DatabaseStartup>();
+app.MapGet("/health/live", () => Results.Ok());
+app.MapGet("/health/ready", () => startup.IsReady ? Results.Ok() : Results.StatusCode(503));
+app.Use(async (context, next) =>
 {
-    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EnsureIndexesAsync();
-}
+    if (!startup.IsReady && context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = "5";
+        await context.Response.WriteAsJsonAsync(new { message = "Vault is starting. Please try again in a few seconds." });
+        return;
+    }
+    await next();
+});
+app.MapControllers();
 app.Run();
