@@ -24,7 +24,7 @@ export function DocumentUpload() {
     }
     setFiles(validFiles);
   };
-  const drop = (event: DragEvent<HTMLDivElement>) => { event.preventDefault(); pick(event.dataTransfer.files); };
+  const drop = (event: DragEvent<HTMLDivElement>) => { event.preventDefault(); if (!loading) pick(event.dataTransfer.files); };
   const removeFile = (indexToRemove: number) => setFiles((selectedFiles) => selectedFiles.filter((_, index) => index !== indexToRemove));
 
   const upload = async () => {
@@ -69,7 +69,7 @@ export function DocumentUpload() {
             </p>
             <label className="btn-secondary upload-file-label mt-5 cursor-pointer">
               Choose Files
-              <input className="upload-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" multiple onChange={(e) => pick(e.target.files)} />
+              <input className="upload-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" multiple disabled={loading} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
             </label>
           </div>
         </div>
