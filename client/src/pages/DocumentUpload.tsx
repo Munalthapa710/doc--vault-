@@ -18,9 +18,10 @@ export function DocumentUpload() {
   const pick = (fileList: FileList | null) => {
     const selectedFiles = Array.from(fileList || []);
     const validFiles = selectedFiles.filter((file) => file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES);
-    const rejectedFiles = selectedFiles.filter((file) => file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES);
-    if (rejectedFiles.length > 0) {
-      toast.error(`Some files were skipped. Maximum size is ${formatFileSize(MAX_FILE_SIZE_BYTES)}.`);
+    const emptyFiles = selectedFiles.filter((file) => file.size === 0);
+    const oversizedFiles = selectedFiles.filter((file) => file.size > MAX_FILE_SIZE_BYTES);
+    if (emptyFiles.length > 0 || oversizedFiles.length > 0) {
+      toast.error(`Some files were skipped. Files must be non-empty and no larger than ${formatFileSize(MAX_FILE_SIZE_BYTES)}.`);
     }
     setFiles(validFiles);
   };
